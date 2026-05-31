@@ -72,13 +72,15 @@ const state = {
                     subheadlineSize: 50,
                     position: 'top',
                     offsetY: 12,
-                    lineHeight: 110
+                    lineHeight: 110,
+                    subheadlineGap: 10
                 }
             },
             currentLayoutLang: 'en',
             position: 'top',
             offsetY: 12,
             lineHeight: 110,
+            subheadlineGap: 10,
             subheadlineEnabled: false,
             subheadlines: { en: '' },
             subheadlineLanguages: ['en'],
@@ -155,7 +157,8 @@ function getTextLanguageSettings(text, lang) {
             subheadlineSize: sourceSettings ? sourceSettings.subheadlineSize : (text.subheadlineSize || 50),
             position: sourceSettings ? sourceSettings.position : (text.position || 'top'),
             offsetY: sourceSettings ? sourceSettings.offsetY : (typeof text.offsetY === 'number' ? text.offsetY : 12),
-            lineHeight: sourceSettings ? sourceSettings.lineHeight : (text.lineHeight || 110)
+            lineHeight: sourceSettings ? sourceSettings.lineHeight : (text.lineHeight || 110),
+            subheadlineGap: sourceSettings ? sourceSettings.subheadlineGap : (text.subheadlineGap !== undefined ? text.subheadlineGap : 10)
         };
     }
     return text.languageSettings[lang];
@@ -168,7 +171,8 @@ function getEffectiveLayout(text, lang) {
             subheadlineSize: text.subheadlineSize || 50,
             position: text.position || 'top',
             offsetY: typeof text.offsetY === 'number' ? text.offsetY : 12,
-            lineHeight: text.lineHeight || 110
+            lineHeight: text.lineHeight || 110,
+            subheadlineGap: text.subheadlineGap !== undefined ? text.subheadlineGap : 10
         };
     }
     return getTextLanguageSettings(text, lang);
@@ -1909,13 +1913,15 @@ function resetStateToDefaults() {
                     subheadlineSize: 50,
                     position: 'top',
                     offsetY: 12,
-                    lineHeight: 110
+                    lineHeight: 110,
+                    subheadlineGap: 10
                 }
             },
             currentLayoutLang: 'en',
             position: 'top',
             offsetY: 12,
             lineHeight: 110,
+            subheadlineGap: 10,
             subheadlineEnabled: false,
             subheadlines: { en: '' },
             subheadlineLanguages: ['en'],
@@ -2256,6 +2262,9 @@ function syncUIWithState() {
     document.getElementById('subheadline-color').value = txt.subheadlineColor;
     document.getElementById('subheadline-opacity').value = txt.subheadlineOpacity;
     document.getElementById('subheadline-opacity-value').textContent = formatValue(txt.subheadlineOpacity) + '%';
+    const subGapValue = subheadlineLayout.subheadlineGap !== undefined ? subheadlineLayout.subheadlineGap : 10;
+    document.getElementById('subheadline-gap').value = subGapValue;
+    document.getElementById('subheadline-gap-value').textContent = formatValue(subGapValue) + '%';
     document.getElementById('subheadline-weight').value = txt.subheadlineWeight || '400';
     // Sync subheadline style buttons
     document.querySelectorAll('#subheadline-style button').forEach(btn => {
@@ -4570,6 +4579,14 @@ function setupEventListeners() {
         const text = getTextSettings();
         const lang = text.currentSubheadlineLang || 'en';
         setTextLanguageValue('subheadlineSize', parseInt(e.target.value) || 50, lang);
+        updateCanvas();
+    });
+
+    document.getElementById('subheadline-gap').addEventListener('input', (e) => {
+        const text = getTextSettings();
+        const lang = text.currentSubheadlineLang || 'en';
+        setTextLanguageValue('subheadlineGap', parseInt(e.target.value), lang);
+        document.getElementById('subheadline-gap-value').textContent = formatValue(e.target.value) + '%';
         updateCanvas();
     });
 
@@ -7354,9 +7371,8 @@ function drawTextToContext(context, dims, txt) {
         });
 
         // Track where subheadline should start (below the bottom edge of headline)
-        // The gap between headline and subheadline should be (lineHeight - fontSize)
-        // This is the "extra" spacing beyond the text itself
-        const gap = lineHeight - headlineLayout.headlineSize;
+        // The gap between headline and subheadline should be determined by subheadlineGap
+        const gap = headlineLayout.headlineSize * ((subheadlineLayout.subheadlineGap !== undefined ? subheadlineLayout.subheadlineGap : 10) / 100);
         if (layoutSettings.position === 'top') {
             // For top: lastLineY is top of last line, add fontSize to get bottom, then add gap
             currentY = lastLineY + headlineLayout.headlineSize + gap;
@@ -7949,9 +7965,8 @@ function drawText() {
         });
 
         // Track where subheadline should start (below the bottom edge of headline)
-        // The gap between headline and subheadline should be (lineHeight - fontSize)
-        // This is the "extra" spacing beyond the text itself
-        const gap = lineHeight - headlineLayout.headlineSize;
+        // The gap between headline and subheadline should be determined by subheadlineGap
+        const gap = headlineLayout.headlineSize * ((subheadlineLayout.subheadlineGap !== undefined ? subheadlineLayout.subheadlineGap : 10) / 100);
         if (layoutSettings.position === 'top') {
             // For top: lastLineY is top of last line, add fontSize to get bottom, then add gap
             currentY = lastLineY + headlineLayout.headlineSize + gap;
